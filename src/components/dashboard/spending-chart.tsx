@@ -1,11 +1,40 @@
 'use client';
 
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Pie, PieChart, ResponsiveContainer, Tooltip, Cell, Legend } from 'recharts';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { Transaction } from '@/lib/types';
 import { useMemo } from 'react';
+import { useTheme } from 'next-themes';
+import {
+  ChartContainer,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
+
+const CHART_COLORS = {
+  light: [
+    'hsl(var(--chart-1))',
+    'hsl(var(--chart-2))',
+    'hsl(var(--chart-3))',
+    'hsl(var(--chart-4))',
+    'hsl(var(--chart-5))',
+    '#a1a1aa', // zinc-400
+    '#52525b', // zinc-600
+  ],
+  dark: [
+    'hsl(var(--chart-1))',
+    'hsl(var(--chart-2))',
+    'hsl(var(--chart-3))',
+    'hsl(var(--chart-4))',
+    'hsl(var(--chart-5))',
+    '#71717a', // zinc-500
+    '#a1a1aa', // zinc-400
+  ]
+};
 
 export function SpendingChart({ transactions }: { transactions: Transaction[] }) {
+  const { resolvedTheme } = useTheme();
+  const colors = CHART_COLORS[resolvedTheme as keyof typeof CHART_COLORS || 'light'];
+
   const spendingData = useMemo(() => {
     const categorySpending = transactions
       .filter((t) => t.type === 'expense')
@@ -17,64 +46,66 @@ export function SpendingChart({ transactions }: { transactions: Transaction[] })
         return acc;
       }, {} as Record<string, number>);
 
-    return Object.entries(categorySpending).map(([name, total]) => ({ name, total }));
+    return Object.entries(categorySpending)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a,b) => b.value - a.value);
   }, [transactions]);
+  
+  const chartConfig = useMemo(() => {
+     if (!spendingData) return {};
+     return spendingData.reduce((acc, {name}) => {
+       acc[name] = { label: name };
+       return acc;
+     }, {} as any)
+  }, [spendingData]);
+
+  if(spendingData.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Spending by Category</CardTitle>
+          <CardDescription>Your spending activity will appear here.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex h-[300px] w-full items-center justify-center">
+            <p className="text-muted-foreground">No spending data for this period.</p>
+        </CardContent>
+      </Card>
+    )
+  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Spending by Category</CardTitle>
+        <CardDescription>A breakdown of your expenses for the current month.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={spendingData}>
-            <XAxis
-              dataKey="name"
-              stroke="#888888"
-              fontSize={12}
-              tickLine={false}
-              axisLine={false}
-            />
-            <YAxis
-              stroke="#888888"
-              fontSize={12}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(value) => `$${value}`}
-            />
+        <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[300px]">
+          <PieChart>
             <Tooltip
-              cursor={{ fill: 'hsl(var(--secondary))' }}
-              content={({ active, payload }) => {
-                if (active && payload && payload.length) {
-                  return (
-                    <div className="rounded-lg border bg-background p-2 shadow-sm">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="flex flex-col">
-                          <span className="text-[0.70rem] uppercase text-muted-foreground">
-                            Category
-                          </span>
-                          <span className="font-bold text-foreground">
-                            {payload[0].payload.name}
-                          </span>
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-[0.70rem] uppercase text-muted-foreground">
-                            Amount
-                          </span>
-                          <span className="font-bold">
-                            ${(payload[0].value as number).toFixed(2)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                }
-                return null
-              }}
+              cursor={false}
+              content={<ChartTooltipContent hideLabel nameKey="name" />}
             />
-            <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+            <Pie
+              data={spendingData}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="50%"
+              strokeWidth={5}
+            >
+              {spendingData.map((_, index) => (
+                  <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
+              ))}
+            </Pie>
+            <Legend
+              layout="horizontal"
+              verticalAlign="bottom"
+              align="center"
+              wrapperStyle={{paddingTop: 20}}
+              iconSize={10}
+            />
+          </PieChart>
+        </ChartContainer>
       </CardContent>
     </Card>
   );

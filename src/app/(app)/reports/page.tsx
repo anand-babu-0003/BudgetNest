@@ -1,5 +1,6 @@
 import { getTransactions } from '@/lib/firestore-data';
 import { SpendingChart } from '@/components/dashboard/spending-chart';
+import { MonthlyOverviewChart } from '@/components/reports/monthly-overview-chart';
 
 export default async function ReportsPage() {
   const transactions = await getTransactions();
@@ -13,8 +14,9 @@ export default async function ReportsPage() {
         </p>
       </div>
 
-      <div className="grid gap-8">
+      <div className="grid gap-8 lg:grid-cols-2">
         <SpendingChart transactions={transactions} />
+        <MonthlyOverviewChart transactions={transactions} />
       </div>
     </div>
   );
