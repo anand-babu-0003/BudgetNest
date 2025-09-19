@@ -2,7 +2,7 @@
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from './firebase';
 import { auth } from 'firebase-admin';
-import { Transaction, Budget, Goal } from './types';
+import { Transaction, Budget, Goal, Account } from './types';
 
 async function getCurrentUser() {
     const user = auth().currentUser;
@@ -28,6 +28,17 @@ export async function getTransactions(): Promise<Transaction[]> {
             date: data.date, // Timestamps will be converted to string on serialization
         } as Transaction;
     });
+}
+
+export async function getAccounts(): Promise<Account[]> {
+    const user = await getCurrentUser();
+    const q = query(collection(db, `users/${user.uid}/accounts`));
+    const querySnapshot = await getDocs(q);
+
+    return querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+    } as Account));
 }
 
 export async function getBudgets(): Promise<Budget[]> {

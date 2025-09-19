@@ -25,6 +25,7 @@ import {
   Sparkles,
   LogOut,
   ScanEye,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { auth } from '@/lib/firebase';
@@ -34,6 +35,7 @@ import { useToast } from '@/hooks/use-toast';
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/transactions', label: 'Transactions', icon: ArrowRightLeft },
+  { href: '/accounts', label: 'Accounts', icon: Wallet },
   { href: '/budgets', label: 'Budgets', icon: PiggyBank },
   { href: '/goals', label: 'Goals', icon: Target },
   { href: '/insights', label: 'AI Insights', icon: Sparkles },

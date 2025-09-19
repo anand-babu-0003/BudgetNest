@@ -7,6 +7,13 @@ export type Transaction = {
   category: string;
 };
 
+export type Account = {
+    id: string;
+    name: string;
+    type: 'Bank' | 'Cash' | 'Wallet' | 'Credit Card';
+    balance: number;
+}
+
 export type Budget = {
   id: string;
   category: string;
