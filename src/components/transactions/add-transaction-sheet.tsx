@@ -27,14 +27,20 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { PlusCircle, Bot, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { suggestCategory } from '@/lib/actions';
+import { addTransaction, suggestCategory } from '@/lib/actions';
 import { categories } from '@/lib/data';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { CalendarIcon } from 'lucide-react';
+import { Calendar } from '../ui/calendar';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 const transactionFormSchema = z.object({
   type: z.enum(['income', 'expense'], { required_error: 'Please select a transaction type.' }),
   description: z.string().min(2, { message: 'Description must be at least 2 characters.' }),
   amount: z.coerce.number().positive({ message: 'Amount must be a positive number.' }),
   category: z.string().min(1, { message: 'Please select a category.' }),
+  date: z.date({ required_error: "A date is required."}),
 });
 
 type TransactionFormValues = z.infer<typeof transactionFormSchema>;
@@ -51,6 +57,7 @@ export function AddTransactionSheet() {
       description: '',
       amount: 0,
       category: '',
+      date: new Date(),
     },
   });
 
@@ -87,14 +94,26 @@ export function AddTransactionSheet() {
     }
   };
 
-  function onSubmit(data: TransactionFormValues) {
-    console.log(data);
-    toast({
-      title: 'Transaction Added',
-      description: `${data.description} for $${data.amount} has been successfully added.`,
+  async function onSubmit(data: TransactionFormValues) {
+    const result = await addTransaction({
+      ...data,
+      date: data.date.toISOString(),
     });
-    form.reset();
-    setOpen(false);
+    
+    if (result.success) {
+      toast({
+        title: 'Transaction Added',
+        description: `${data.description} for $${data.amount} has been successfully added.`,
+      });
+      form.reset();
+      setOpen(false);
+    } else {
+        toast({
+            variant: "destructive",
+            title: 'Error',
+            description: result.error,
+        });
+    }
   }
 
   return (
@@ -137,6 +156,47 @@ export function AddTransactionSheet() {
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Date</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                          date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                   <FormMessage />
                 </FormItem>
               )}
@@ -203,7 +263,10 @@ export function AddTransactionSheet() {
               <SheetClose asChild>
                 <Button type="button" variant="outline">Cancel</Button>
               </SheetClose>
-              <Button type="submit">Add Transaction</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Transaction
+              </Button>
             </SheetFooter>
           </form>
         </Form>

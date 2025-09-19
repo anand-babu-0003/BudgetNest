@@ -1,8 +1,9 @@
-import { transactions } from "@/lib/data";
+import { getTransactions } from "@/lib/firestore-data";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { AddTransactionSheet } from "@/components/transactions/add-transaction-sheet";
 
-export default function TransactionsPage() {
+export default async function TransactionsPage() {
+  const transactions = await getTransactions();
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">

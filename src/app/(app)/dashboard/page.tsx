@@ -2,13 +2,15 @@ import { SummaryCards } from '@/components/dashboard/summary-cards';
 import { SpendingChart } from '@/components/dashboard/spending-chart';
 import { BudgetProgress } from '@/components/dashboard/budget-progress';
 import { GoalsOverview } from '@/components/dashboard/goals-overview';
-import { transactions, budgets, goals } from '@/lib/data';
+import { getTransactions } from '@/lib/firestore-data';
+import { budgets, goals } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const transactions = await getTransactions();
   const recentTransactions = transactions.slice(0, 5);
   
   return (

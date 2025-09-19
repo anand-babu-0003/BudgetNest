@@ -1,15 +1,21 @@
 'use server';
 
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { autoCategorizeTransaction } from '@/ai/flows/auto-categorize-transactions';
 import { generatePersonalizedInsights } from '@/ai/flows/generate-personalized-insights';
 import { readExpenseReceipt as readExpenseReceiptFlow } from '@/ai/flows/read-expense-receipt';
-import { transactions, goals, pastTransactionsForAI } from '@/lib/data';
+import { goals, pastTransactionsForAI } from '@/lib/data';
+import { getTransactions, getPastTransactionsForAI } from './firestore-data';
+import { db } from './firebase';
+import { auth } from 'firebase-admin';
+import { revalidatePath } from 'next/cache';
 
 export async function suggestCategory(transactionDescription: string) {
   try {
+    const pastTransactions = await getPastTransactionsForAI();
     const result = await autoCategorizeTransaction({
       transactionDescription,
-      pastTransactions: pastTransactionsForAI,
+      pastTransactions: pastTransactions,
     });
     return { category: result.category };
   } catch (error) {
@@ -20,6 +26,7 @@ export async function suggestCategory(transactionDescription: string) {
 
 export async function getPersonalizedInsights() {
     try {
+        const transactions = await getTransactions();
         const result = await generatePersonalizedInsights({
             spendingData: JSON.stringify(transactions),
             financialGoals: JSON.stringify(goals),
@@ -38,5 +45,36 @@ export async function readExpenseReceipt(receiptDataUri: string) {
     } catch (error) {
         console.error('Error reading expense receipt:', error);
         return { data: null, error: 'Failed to read receipt.' };
+    }
+}
+
+async function getCurrentUser() {
+    const user = auth().currentUser;
+    if (!user) {
+        throw new Error('User not authenticated');
+    }
+    return user;
+}
+
+
+export async function addTransaction(transaction: {
+    type: 'income' | 'expense';
+    description: string;
+    amount: number;
+    category: string;
+    date: string;
+}) {
+    try {
+        const user = await getCurrentUser();
+        await addDoc(collection(db, `users/${user.uid}/transactions`), {
+            ...transaction,
+            createdAt: serverTimestamp(),
+        });
+        revalidatePath('/(app)/transactions');
+        revalidatePath('/(app)/dashboard');
+        return { success: true };
+    } catch (error) {
+        console.error('Error adding transaction:', error);
+        return { success: false, error: 'Failed to add transaction.' };
     }
 }
