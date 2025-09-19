@@ -26,6 +26,7 @@ import {
   LogOut,
   ScanEye,
   Wallet,
+  PieChart,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { auth } from '@/lib/firebase';
@@ -38,6 +39,7 @@ const navItems = [
   { href: '/accounts', label: 'Accounts', icon: Wallet },
   { href: '/budgets', label: 'Budgets', icon: PiggyBank },
   { href: '/goals', label: 'Goals', icon: Target },
+  { href: '/reports', label: 'Reports', icon: PieChart },
   { href: '/insights', label: 'AI Insights', icon: Sparkles },
   { href: '/expense-reader', label: 'AI Expense Reader', icon: ScanEye },
 ];
