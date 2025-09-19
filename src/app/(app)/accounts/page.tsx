@@ -1,8 +1,6 @@
 import { getAccounts } from '@/lib/firestore-data';
-import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
+import { AddAccountSheet } from '@/components/accounts/add-account-sheet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Account } from '@/lib/types';
 import {
   Table,
   TableBody,
@@ -11,19 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { AddAccountSheet } from '@/components/accounts/add-account-sheet';
-
-function AccountRow({ account }: { account: Account }) {
-  return (
-    <TableRow>
-      <TableCell className="font-medium">{account.name}</TableCell>
-      <TableCell>{account.type}</TableCell>
-      <TableCell className="text-right font-medium">
-        ${account.balance.toLocaleString()}
-      </TableCell>
-    </TableRow>
-  );
-}
+import { AccountActions } from '@/components/accounts/account-actions';
+import type { Account } from '@/lib/types';
 
 
 export default async function AccountsPage() {
@@ -52,12 +39,22 @@ export default async function AccountsPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
+                  <TableHead>Balance</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {accounts.map((account) => (
-                  <AccountRow key={account.id} account={account} />
+                  <TableRow key={account.id}>
+                    <TableCell className="font-medium">{account.name}</TableCell>
+                    <TableCell>{account.type}</TableCell>
+                    <TableCell className="font-medium">
+                      ${account.balance.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                       <AccountActions account={account} />
+                    </TableCell>
+                  </TableRow>
                 ))}
               </TableBody>
             </Table>

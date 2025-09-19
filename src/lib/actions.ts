@@ -1,6 +1,6 @@
 'use server';
 
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { autoCategorizeTransaction } from '@/ai/flows/auto-categorize-transactions';
 import { generatePersonalizedInsights } from '@/ai/flows/generate-personalized-insights';
 import { readExpenseReceipt as readExpenseReceiptFlow } from '@/ai/flows/read-expense-receipt';
@@ -90,12 +90,42 @@ export async function addAccount(account: Omit<Account, 'id'>) {
             createdAt: serverTimestamp(),
         });
         revalidatePath('/(app)/accounts');
+        revalidatePath('/(app)/dashboard');
         return { success: true };
     } catch (error) {
         console.error('Error adding account:', error);
         return { success: false, error: 'Failed to add account.' };
     }
 }
+
+export async function updateAccount(accountId: string, account: Omit<Account, 'id'>) {
+    try {
+        const user = await getCurrentUser();
+        const accountRef = doc(db, `users/${user.uid}/accounts`, accountId);
+        await updateDoc(accountRef, account);
+        revalidatePath('/(app)/accounts');
+        revalidatePath('/(app)/dashboard');
+        return { success: true };
+    } catch (error) {
+        console.error('Error updating account:', error);
+        return { success: false, error: 'Failed to update account.' };
+    }
+}
+
+export async function deleteAccount(accountId: string) {
+    try {
+        const user = await getCurrentUser();
+        const accountRef = doc(db, `users/${user.uid}/accounts`, accountId);
+        await deleteDoc(accountRef);
+        revalidatePath('/(app)/accounts');
+        revalidatePath('/(app)/dashboard');
+        return { success: true };
+    } catch (error) {
+        console.error('Error deleting account:', error);
+        return { success: false, error: 'Failed to delete account.' };
+    }
+}
+
 
 export async function addBudget(budget: Omit<Budget, 'id' | 'spent'>) {
     try {
