@@ -9,8 +9,6 @@ import { Wallet, PieChart, Target, Bot } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { placeholderImages } from '@/lib/placeholder-images';
 import { useAuth } from '@/context/auth-context';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 
 const features = [
   {
@@ -38,15 +36,8 @@ const features = [
 export default function LandingPage() {
   const heroImage = placeholderImages.find(p => p.id === 'hero');
   const { user, isLoading } = useAuth();
-  const router = useRouter();
 
-  useEffect(() => {
-    if (!isLoading && user) {
-      router.push('/dashboard');
-    }
-  }, [user, isLoading, router]);
-
-  if (isLoading || (!isLoading && user)) {
+  if (isLoading || user) {
     return (
         <div className="flex h-screen items-center justify-center">
             <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-primary"></div>

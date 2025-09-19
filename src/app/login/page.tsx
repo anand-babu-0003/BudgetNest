@@ -30,9 +30,12 @@ export default function LoginPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
 
-  useEffect(() => {
-    if (recaptchaContainerRef.current && !recaptchaVerifierRef.current) {
-        const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+  const setupRecaptcha = () => {
+    if (recaptchaContainerRef.current) {
+      if (recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current.clear();
+      }
+      const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         'size': 'invisible',
         'callback': () => {
           // reCAPTCHA solved, allow signInWithPhoneNumber.
@@ -40,6 +43,10 @@ export default function LoginPage() {
       });
       recaptchaVerifierRef.current = verifier;
     }
+  };
+
+  useEffect(() => {
+    setupRecaptcha();
   }, []);
 
 
@@ -89,13 +96,7 @@ export default function LoginPage() {
             title: "Sign-in Failed",
             description: "Could not send OTP. Please check the phone number and try again.",
         });
-        // Reset reCAPTCHA
-        if(recaptchaVerifierRef.current) {
-            recaptchaVerifierRef.current.render().then((widgetId) => {
-                // @ts-ignore
-                window.grecaptcha.reset(widgetId);
-            });
-        }
+        setupRecaptcha(); // Reset reCAPTCHA on error
     } finally {
         setIsPhoneLoading(false);
         setIsLoading(false);
@@ -117,10 +118,17 @@ export default function LoginPage() {
             title: "Verification Failed",
             description: "The OTP is incorrect. Please try again.",
         });
+    } finally {
         setIsLoading(false);
     }
   };
-
+  
+  const resetPhoneSignIn = () => {
+    setConfirmationResult(null);
+    setPhone('');
+    setOtp('');
+    setupRecaptcha();
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-secondary">
@@ -199,7 +207,7 @@ export default function LoginPage() {
                     <Button type="submit" disabled={isLoading} className="w-full">
                          {isLoading ? <Loader2 className="animate-spin" /> : "Verify & Sign In"}
                     </Button>
-                    <Button variant="link" size="sm" className="w-full" onClick={() => setConfirmationResult(null)}>
+                    <Button variant="link" size="sm" className="w-full" onClick={resetPhoneSignIn}>
                         Use a different phone number
                     </Button>
                 </form>

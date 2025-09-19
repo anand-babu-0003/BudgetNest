@@ -30,8 +30,11 @@ export default function SignupPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
 
-  useEffect(() => {
-    if (recaptchaContainerRef.current && !recaptchaVerifierRef.current) {
+  const setupRecaptcha = () => {
+    if (recaptchaContainerRef.current) {
+      if (recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current.clear();
+      }
       const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
         'size': 'invisible',
         'callback': () => {
@@ -40,6 +43,10 @@ export default function SignupPage() {
       });
       recaptchaVerifierRef.current = verifier;
     }
+  };
+
+  useEffect(() => {
+    setupRecaptcha();
   }, []);
 
   const handleGoogleSignUp = async () => {
@@ -86,12 +93,7 @@ export default function SignupPage() {
             title: "Sign-up Failed",
             description: "Could not send OTP. Please check the phone number and try again.",
         });
-        if(recaptchaVerifierRef.current) {
-            recaptchaVerifierRef.current.render().then((widgetId) => {
-                // @ts-ignore
-                window.grecaptcha.reset(widgetId);
-            });
-        }
+        setupRecaptcha(); // Reset reCAPTCHA
     } finally {
         setIsPhoneLoading(false);
         setIsLoading(false);
@@ -113,8 +115,16 @@ export default function SignupPage() {
             title: "Verification Failed",
             description: "The OTP is incorrect. Please try again.",
         });
-        setIsLoading(false);
+    } finally {
+      setIsLoading(false);
     }
+  };
+  
+  const resetPhoneSignUp = () => {
+    setConfirmationResult(null);
+    setPhone('');
+    setOtp('');
+    setupRecaptcha();
   };
 
   return (
@@ -192,7 +202,7 @@ export default function SignupPage() {
                     <Button type="submit" disabled={isLoading} className="w-full">
                          {isLoading ? <Loader2 className="animate-spin" /> : "Verify & Sign Up"}
                     </Button>
-                     <Button variant="link" size="sm" className="w-full" onClick={() => setConfirmationResult(null)}>
+                     <Button variant="link" size="sm" className="w-full" onClick={resetPhoneSignUp}>
                         Use a different phone number
                     </Button>
                 </form>

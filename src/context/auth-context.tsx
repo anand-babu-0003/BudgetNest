@@ -1,10 +1,10 @@
+
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { usePathname, useRouter } from 'next/navigation';
-import { Skeleton } from '@/components/ui/skeleton';
 
 type AuthContextType = {
   user: User | null;
@@ -29,26 +29,20 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    const isAuthPage = pathname === '/login' || pathname === '/signup' || pathname === '/';
-    if (!isLoading && !user && !isAuthPage) {
+    const isAuthPage = pathname === '/login' || pathname === '/signup';
+    const isLandingPage = pathname === '/';
+    
+    if (isLoading) return;
+
+    if (user && (isAuthPage || isLandingPage)) {
+      router.push('/dashboard');
+    }
+    
+    if (!user && !isAuthPage && !isLandingPage) {
       router.push('/login');
     }
   }, [user, isLoading, router, pathname]);
   
-  if (isLoading) {
-    return (
-        <div className="flex items-center justify-center h-screen">
-            <div className="flex flex-col items-center space-y-4">
-                <Skeleton className="h-12 w-12 rounded-full" />
-                <div className="space-y-2">
-                    <Skeleton className="h-4 w-[250px]" />
-                    <Skeleton className="h-4 w-[200px]" />
-                </div>
-            </div>
-        </div>
-    );
-  }
-
   return (
     <AuthContext.Provider value={{ user, isLoading }}>
       {children}
