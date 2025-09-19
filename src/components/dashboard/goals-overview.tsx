@@ -1,0 +1,33 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import type { Goal } from '@/lib/types';
+
+export function GoalsOverview({ goals }: { goals: Goal[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Financial Goals</CardTitle>
+        <CardDescription>Track your progress towards your dreams.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {goals.map((goal) => {
+          const percentage = (goal.currentAmount / goal.targetAmount) * 100;
+          return (
+            <div key={goal.id}>
+              <div className="flex justify-between items-end mb-1">
+                <span className="text-sm font-medium">{goal.name}</span>
+                <span className="text-sm font-bold">
+                  {percentage.toFixed(0)}%
+                </span>
+              </div>
+              <Progress value={percentage} indicatorClassName="bg-accent" />
+               <p className="text-xs text-muted-foreground mt-1 text-right">
+                  ${goal.currentAmount.toLocaleString()} / ${goal.targetAmount.toLocaleString()}
+                </p>
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}

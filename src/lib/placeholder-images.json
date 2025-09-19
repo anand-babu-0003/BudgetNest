@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero",
+      "description": "A dashboard of the FinanceFlow application showing charts and financial data.",
+      "imageUrl": "https://picsum.photos/seed/finance/1200/600",
+      "imageHint": "finance dashboard"
+    },
+    {
+      "id": "insights",
+      "description": "An abstract icon representing AI and data analysis.",
+      "imageUrl": "https://picsum.photos/seed/insight/200/200",
+      "imageHint": "AI data"
+    }
+  ]
 }
