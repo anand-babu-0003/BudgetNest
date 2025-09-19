@@ -8,7 +8,7 @@ import { getGoals, getPastTransactionsForAI, getTransactions } from './firestore
 import { db } from './firebase';
 import { auth } from 'firebase-admin';
 import { revalidatePath } from 'next/cache';
-import type { Account, Budget } from './types';
+import type { Account, Budget, Goal } from './types';
 
 export async function suggestCategory(transactionDescription: string) {
   try {
@@ -111,5 +111,26 @@ export async function addBudget(budget: Omit<Budget, 'id' | 'spent'>) {
     } catch (error) {
         console.error('Error adding budget:', error);
         return { success: false, error: 'Failed to add budget.' };
+    }
+}
+
+export async function addGoal(goal: {
+    name: string;
+    targetAmount: number;
+    currentAmount: number;
+    deadline: string;
+}) {
+     try {
+        const user = await getCurrentUser();
+        await addDoc(collection(db, `users/${user.uid}/goals`), {
+            ...goal,
+            createdAt: serverTimestamp(),
+        });
+        revalidatePath('/(app)/goals');
+        revalidatePath('/(app)/dashboard');
+        return { success: true };
+    } catch (error) {
+        console.error('Error adding goal:', error);
+        return { success: false, error: 'Failed to add goal.' };
     }
 }
