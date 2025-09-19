@@ -49,15 +49,18 @@ export default function SignupPage() {
     try {
       await signInWithPopup(auth, provider);
       router.push('/dashboard');
-    } catch (error) {
-      console.error("Error signing up with Google: ", error);
-      toast({
-        variant: "destructive",
-        title: "Sign-up Failed",
-        description: "Could not sign you up with Google. Please try again.",
-      });
-      setIsGoogleLoading(false);
-      setIsLoading(false);
+    } catch (error: any) {
+      if (error.code !== 'auth/popup-closed-by-user') {
+        console.error("Error signing up with Google: ", error);
+        toast({
+          variant: "destructive",
+          title: "Sign-up Failed",
+          description: "Could not sign you up with Google. Please try again.",
+        });
+      }
+    } finally {
+        setIsGoogleLoading(false);
+        setIsLoading(false);
     }
   };
 
