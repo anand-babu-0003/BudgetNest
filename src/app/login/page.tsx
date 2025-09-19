@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRouter } from 'next/navigation';
@@ -5,17 +6,42 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppLogo } from '@/components/app-logo';
 import { auth } from '@/lib/firebase';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Loader2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isPhoneLoading, setIsPhoneLoading] = useState(false);
+
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const recaptchaContainerRef = useRef<HTMLDivElement>(null);
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+
+  useEffect(() => {
+    if (recaptchaContainerRef.current && !recaptchaVerifierRef.current) {
+        const verifier = new RecaptchaVerifier(auth, recaptchaContainerRef.current, {
+        'size': 'invisible',
+        'callback': () => {
+          // reCAPTCHA solved, allow signInWithPhoneNumber.
+        }
+      });
+      recaptchaVerifierRef.current = verifier;
+    }
+  }, []);
+
 
   const handleGoogleSignIn = async () => {
+    setIsGoogleLoading(true);
     setIsLoading(true);
     const provider = new GoogleAuthProvider();
     try {
@@ -28,9 +54,66 @@ export default function LoginPage() {
         title: "Sign-in Failed",
         description: "Could not sign you in with Google. Please try again.",
       });
+      setIsGoogleLoading(false);
       setIsLoading(false);
     }
   };
+
+  const handlePhoneSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsPhoneLoading(true);
+    setIsLoading(true);
+
+    if (!recaptchaVerifierRef.current) {
+        toast({ variant: 'destructive', title: "reCAPTCHA not ready" });
+        setIsPhoneLoading(false);
+        setIsLoading(false);
+        return;
+    }
+
+    try {
+        const result = await signInWithPhoneNumber(auth, phone, recaptchaVerifierRef.current);
+        setConfirmationResult(result);
+        toast({ title: 'OTP Sent', description: 'Please check your phone for the verification code.' });
+    } catch (error) {
+        console.error("Error sending OTP: ", error);
+        toast({
+            variant: "destructive",
+            title: "Sign-in Failed",
+            description: "Could not send OTP. Please check the phone number and try again.",
+        });
+        // Reset reCAPTCHA
+        if(recaptchaVerifierRef.current) {
+            recaptchaVerifierRef.current.render().then((widgetId) => {
+                // @ts-ignore
+                window.grecaptcha.reset(widgetId);
+            });
+        }
+    } finally {
+        setIsPhoneLoading(false);
+        setIsLoading(false);
+    }
+  }
+
+  const handleOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirmationResult) return;
+    
+    setIsLoading(true);
+    try {
+        await confirmationResult.confirm(otp);
+        router.push('/dashboard');
+    } catch (error) {
+        console.error("Error verifying OTP: ", error);
+        toast({
+            variant: "destructive",
+            title: "Verification Failed",
+            description: "The OTP is incorrect. Please try again.",
+        });
+        setIsLoading(false);
+    }
+  };
+
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-secondary">
@@ -42,8 +125,8 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <div className="grid gap-4">
-            <Button onClick={handleGoogleSignIn} disabled={isLoading} className="w-full">
-              {isLoading ? (
+             <Button onClick={handleGoogleSignIn} disabled={isLoading} className="w-full">
+              {isGoogleLoading ? (
                 <Loader2 className="animate-spin" />
               ) : (
                 <>
@@ -54,9 +137,58 @@ export default function LoginPage() {
                 </>
               )}
             </Button>
+
+            <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+                </div>
+            </div>
+            
+            {!confirmationResult ? (
+                <form onSubmit={handlePhoneSignIn} className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="phone">Phone Number</Label>
+                        <Input 
+                            id="phone" 
+                            type="tel"
+                            placeholder="+1 555-555-5555"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            required
+                        />
+                    </div>
+                    <Button type="submit" disabled={isLoading} className="w-full">
+                        {isPhoneLoading ? <Loader2 className="animate-spin" /> : "Sign in with Phone"}
+                    </Button>
+                </form>
+            ) : (
+                <form onSubmit={handleOtpSubmit} className="space-y-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="otp">Verification Code</Label>
+                        <Input 
+                            id="otp" 
+                            type="text"
+                            placeholder="Enter the 6-digit code"
+                            value={otp}
+                            onChange={(e) => setOtp(e.target.value)}
+                            required
+                        />
+                    </div>
+                    <Button type="submit" disabled={isLoading} className="w-full">
+                         {isLoading ? <Loader2 className="animate-spin" /> : "Verify & Sign In"}
+                    </Button>
+                    <Button variant="link" size="sm" className="w-full" onClick={() => setConfirmationResult(null)}>
+                        Use a different phone number
+                    </Button>
+                </form>
+            )}
           </div>
         </CardContent>
       </Card>
+      <div ref={recaptchaContainerRef}></div>
     </div>
   );
 }
