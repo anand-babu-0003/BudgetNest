@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { AddAccountSheet } from '@/components/accounts/add-account-sheet';
 
 function AccountRow({ account }: { account: Account }) {
   return (
@@ -37,10 +38,7 @@ export default async function AccountsPage() {
             Manage your connected bank accounts, cash, and credit cards.
           </p>
         </div>
-        <Button disabled>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          New Account
-        </Button>
+        <AddAccountSheet />
       </div>
 
       {accounts.length > 0 ? (
@@ -71,9 +69,12 @@ export default async function AccountsPage() {
             <CardTitle>No Accounts Found</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">
-              You haven't added any accounts yet. Click the "New Account" button to get started.
-            </p>
+            <div className="text-center py-10">
+              <p className="text-muted-foreground mb-4">
+                You haven't added any accounts yet.
+              </p>
+              <AddAccountSheet />
+            </div>
           </CardContent>
         </Card>
       )}

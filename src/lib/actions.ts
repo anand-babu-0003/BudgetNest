@@ -8,6 +8,7 @@ import { getGoals, getPastTransactionsForAI, getTransactions } from './firestore
 import { db } from './firebase';
 import { auth } from 'firebase-admin';
 import { revalidatePath } from 'next/cache';
+import type { Account } from './types';
 
 export async function suggestCategory(transactionDescription: string) {
   try {
@@ -77,5 +78,20 @@ export async function addTransaction(transaction: {
     } catch (error) {
         console.error('Error adding transaction:', error);
         return { success: false, error: 'Failed to add transaction.' };
+    }
+}
+
+export async function addAccount(account: Omit<Account, 'id'>) {
+    try {
+        const user = await getCurrentUser();
+        await addDoc(collection(db, `users/${user.uid}/accounts`), {
+            ...account,
+            createdAt: serverTimestamp(),
+        });
+        revalidatePath('/(app)/accounts');
+        return { success: true };
+    } catch (error) {
+        console.error('Error adding account:', error);
+        return { success: false, error: 'Failed to add account.' };
     }
 }
