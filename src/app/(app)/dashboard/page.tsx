@@ -2,7 +2,7 @@ import { SummaryCards } from '@/components/dashboard/summary-cards';
 import { SpendingChart } from '@/components/dashboard/spending-chart';
 import { BudgetProgress } from '@/components/dashboard/budget-progress';
 import { GoalsOverview } from '@/components/dashboard/goals-overview';
-import { getTransactions, getBudgets, getGoals } from '@/lib/firestore-data';
+import { getTransactions, getBudgets, getGoals, getAccounts } from '@/lib/firestore-data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,7 @@ export default async function DashboardPage() {
   const transactions = await getTransactions();
   const budgets = await getBudgets();
   const goals = await getGoals();
+  const accounts = await getAccounts();
   const recentTransactions = transactions.slice(0, 5);
   
   return (
@@ -21,7 +22,7 @@ export default async function DashboardPage() {
         <p className="text-muted-foreground">Here's a summary of your financial activity.</p>
       </div>
       
-      <SummaryCards transactions={transactions} />
+      <SummaryCards transactions={transactions} accounts={accounts} />
 
       <div className="grid gap-8 lg:grid-cols-5">
         <div className="lg:col-span-3">
