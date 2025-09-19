@@ -13,6 +13,8 @@ import { Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { countries } from '@/lib/countries';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,6 +24,7 @@ export default function LoginPage() {
   const [isPhoneLoading, setIsPhoneLoading] = useState(false);
 
   const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('+1');
   const [otp, setOtp] = useState('');
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
@@ -72,7 +75,8 @@ export default function LoginPage() {
     }
 
     try {
-        const result = await signInWithPhoneNumber(auth, phone, recaptchaVerifierRef.current);
+        const fullPhoneNumber = `${countryCode}${phone}`;
+        const result = await signInWithPhoneNumber(auth, fullPhoneNumber, recaptchaVerifierRef.current);
         setConfirmationResult(result);
         toast({ title: 'OTP Sent', description: 'Please check your phone for the verification code.' });
     } catch (error) {
@@ -151,14 +155,26 @@ export default function LoginPage() {
                 <form onSubmit={handlePhoneSignIn} className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="phone">Phone Number</Label>
-                        <Input 
-                            id="phone" 
-                            type="tel"
-                            placeholder="+1 555-555-5555"
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            required
-                        />
+                        <div className="flex gap-2">
+                           <Select value={countryCode} onValueChange={setCountryCode}>
+                             <SelectTrigger className="w-[100px]">
+                                <SelectValue placeholder="Code" />
+                             </SelectTrigger>
+                             <SelectContent>
+                                {countries.map((country) => (
+                                    <SelectItem key={country.code} value={country.dial_code}>{country.dial_code}</SelectItem>
+                                ))}
+                             </SelectContent>
+                           </Select>
+                            <Input 
+                                id="phone" 
+                                type="tel"
+                                placeholder="555-555-5555"
+                                value={phone}
+                                onChange={(e) => setPhone(e.target.value)}
+                                required
+                            />
+                        </div>
                     </div>
                     <Button type="submit" disabled={isLoading} className="w-full">
                         {isPhoneLoading ? <Loader2 className="animate-spin" /> : "Sign in with Phone"}
