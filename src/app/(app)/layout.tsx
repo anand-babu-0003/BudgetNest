@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,6 +26,10 @@ import {
   LogOut,
   ScanEye,
 } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
+import { auth } from '@/lib/firebase';
+import { signOut } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -38,7 +42,28 @@ const navItems = [
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
 
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      toast({
+        title: "Logged Out",
+        description: "You have been successfully logged out.",
+      });
+      router.push('/login');
+    } catch (error) {
+      console.error("Error signing out: ", error);
+      toast({
+        variant: "destructive",
+        title: "Logout Failed",
+        description: "Could not log you out. Please try again.",
+      });
+    }
+  };
+  
   return (
     <SidebarProvider>
       <Sidebar>
@@ -68,21 +93,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-          <div className="flex items-center gap-3 p-2 rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
-            <Avatar className="h-10 w-10">
-              <AvatarImage src="https://picsum.photos/seed/user/100/100" data-ai-hint="person face" />
-              <AvatarFallback>U</AvatarFallback>
-            </Avatar>
-            <div className="flex-1 overflow-hidden">
-              <p className="font-semibold truncate">User Name</p>
-              <p className="text-xs text-sidebar-accent-foreground/80 truncate">user@example.com</p>
+          {user && (
+            <div className="flex items-center gap-3 p-2 rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={user.photoURL || undefined} data-ai-hint="person face" />
+                <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+              </Avatar>
+              <div className="flex-1 overflow-hidden">
+                <p className="font-semibold truncate">{user.displayName}</p>
+                <p className="text-xs text-sidebar-accent-foreground/80 truncate">{user.email}</p>
+              </div>
+              <Button variant="ghost" size="icon" className="shrink-0" onClick={handleLogout}>
+                <LogOut className="h-4 w-4" />
+              </Button>
             </div>
-            <Button variant="ghost" size="icon" className="shrink-0" asChild>
-                <Link href="/">
-                    <LogOut className="h-4 w-4" />
-                </Link>
-            </Button>
-          </div>
+          )}
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>

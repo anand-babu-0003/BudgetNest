@@ -1,10 +1,16 @@
+
+"use client"
+
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle, TrendingUp, Wallet, Target, Bot, PieChart } from 'lucide-react';
+import { Wallet, PieChart, Target, Bot } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { placeholderImages } from '@/lib/placeholder-images';
+import { useAuth } from '@/context/auth-context';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 const features = [
   {
@@ -31,6 +37,22 @@ const features = [
 
 export default function LandingPage() {
   const heroImage = placeholderImages.find(p => p.id === 'hero');
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      router.push('/dashboard');
+    }
+  }, [user, isLoading, router]);
+
+  if (isLoading || (!isLoading && user)) {
+    return (
+        <div className="flex h-screen items-center justify-center">
+            <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-primary"></div>
+        </div>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
