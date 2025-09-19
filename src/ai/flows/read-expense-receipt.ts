@@ -10,7 +10,6 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { autoCategorizeTransaction, AutoCategorizeTransactionInput } from './auto-categorize-transactions';
-import { pastTransactionsForAI } from '@/lib/data';
 
 const ReadExpenseReceiptInputSchema = z.object({
   receiptDataUri: z
@@ -18,6 +17,12 @@ const ReadExpenseReceiptInputSchema = z.object({
     .describe(
       "A photo of a receipt, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
+  pastTransactions: z.array(
+    z.object({
+      description: z.string(),
+      category: z.string(),
+    })
+  ).describe('The past transactions data of the user with description and category.'),
 });
 export type ReadExpenseReceiptInput = z.infer<typeof ReadExpenseReceiptInputSchema>;
 
@@ -36,7 +41,9 @@ export async function readExpenseReceipt(
 
 const prompt = ai.definePrompt({
   name: 'readExpenseReceiptPrompt',
-  input: {schema: ReadExpenseReceiptInputSchema},
+  input: {schema: z.object({
+    receiptDataUri: ReadExpenseReceiptInputSchema.shape.receiptDataUri
+  })},
   output: {schema: z.object({
     description: z.string().describe("The merchant or description of the expense."),
     amount: z.number().describe("The total amount of the expense."),
@@ -52,15 +59,15 @@ const readExpenseReceiptFlow = ai.defineFlow(
     inputSchema: ReadExpenseReceiptInputSchema,
     outputSchema: ReadExpenseReceiptOutputSchema,
   },
-  async input => {
-    const {output: expenseDetails} = await prompt(input);
+  async ({receiptDataUri, pastTransactions}) => {
+    const {output: expenseDetails} = await prompt({receiptDataUri});
     if (!expenseDetails) {
         throw new Error('Could not extract details from receipt');
     }
     
     const categoryInput: AutoCategorizeTransactionInput = {
         transactionDescription: expenseDetails.description,
-        pastTransactions: pastTransactionsForAI,
+        pastTransactions: pastTransactions,
     }
 
     const { category } = await autoCategorizeTransaction(categoryInput);

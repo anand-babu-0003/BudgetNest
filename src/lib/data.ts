@@ -15,20 +15,6 @@ export const transactions: Transaction[] = [
   { id: '10', date: '2024-07-12', description: 'Coffee shop', amount: 5.5, type: 'expense', category: 'Food & Drink' },
 ];
 
-export const budgets: Budget[] = [
-  { id: '1', category: 'Groceries', limit: 400, spent: 250.7 },
-  { id: '2', category: 'Food & Drink', limit: 250, spent: 180 },
-  { id: '3', category: 'Shopping', limit: 200, spent: 120 },
-  { id: '4', category: 'Transport', limit: 150, spent: 80.5 },
-  { id: '5', category: 'Entertainment', limit: 100, spent: 95 },
-];
-
-export const goals: Goal[] = [
-  { id: '1', name: 'Vacation to Italy', targetAmount: 3000, currentAmount: 1200, deadline: '2025-06-01' },
-  { id: '2', name: 'New Laptop', targetAmount: 1800, currentAmount: 1650, deadline: '2024-09-01' },
-  { id: '3', name: 'Emergency Fund', targetAmount: 10000, currentAmount: 4500, deadline: '2026-01-01' },
-];
-
 export const pastTransactionsForAI: { description: string; category: string; }[] = [
     { "description": "Trader Joe's", "category": "Groceries" },
     { "description": "Whole Foods Market", "category": "Groceries" },
@@ -40,3 +26,7 @@ export const pastTransactionsForAI: { description: string; category: string; }[]
     { "description": "Amazon.com Purchase", "category": "Shopping" },
     { "description": "Con Edison Bill", "category": "Utilities" },
 ];
+
+// Mock data for budgets and goals is now removed and will be fetched from Firestore.
+export const budgets: Budget[] = [];
+export const goals: Goal[] = [];

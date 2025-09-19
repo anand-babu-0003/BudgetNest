@@ -2,8 +2,7 @@ import { SummaryCards } from '@/components/dashboard/summary-cards';
 import { SpendingChart } from '@/components/dashboard/spending-chart';
 import { BudgetProgress } from '@/components/dashboard/budget-progress';
 import { GoalsOverview } from '@/components/dashboard/goals-overview';
-import { getTransactions } from '@/lib/firestore-data';
-import { budgets, goals } from '@/lib/data';
+import { getTransactions, getBudgets, getGoals } from '@/lib/firestore-data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +10,8 @@ import { format } from 'date-fns';
 
 export default async function DashboardPage() {
   const transactions = await getTransactions();
+  const budgets = await getBudgets();
+  const goals = await getGoals();
   const recentTransactions = transactions.slice(0, 5);
   
   return (

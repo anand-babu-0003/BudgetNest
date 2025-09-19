@@ -1,9 +1,11 @@
-import { goals } from '@/lib/data';
+import { getGoals } from '@/lib/firestore-data';
 import { GoalCard } from '@/components/goals/goal-card';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-export default function GoalsPage() {
+export default async function GoalsPage() {
+  const goals = await getGoals();
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -17,11 +19,22 @@ export default function GoalsPage() {
         </Button>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {goals.map((goal) => (
-          <GoalCard key={goal.id} goal={goal} />
-        ))}
-      </div>
+      {goals.length > 0 ? (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {goals.map((goal) => (
+            <GoalCard key={goal.id} goal={goal} />
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>No Goals Found</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">You haven't set any goals yet. Click the "New Goal" button to get started.</p>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

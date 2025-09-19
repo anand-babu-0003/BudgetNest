@@ -2,7 +2,7 @@
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from './firebase';
 import { auth } from 'firebase-admin';
-import { Transaction } from './types';
+import { Transaction, Budget, Goal } from './types';
 
 async function getCurrentUser() {
     const user = auth().currentUser;
@@ -29,6 +29,39 @@ export async function getTransactions(): Promise<Transaction[]> {
         } as Transaction;
     });
 }
+
+export async function getBudgets(): Promise<Budget[]> {
+    const user = await getCurrentUser();
+    const q = query(
+        collection(db, `users/${user.uid}/budgets`)
+    );
+    const querySnapshot = await getDocs(q);
+    
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+        } as Budget;
+    });
+}
+
+export async function getGoals(): Promise<Goal[]> {
+    const user = await getCurrentUser();
+    const q = query(
+        collection(db, `users/${user.uid}/goals`)
+    );
+    const querySnapshot = await getDocs(q);
+    
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+        } as Goal;
+    });
+}
+
 
 export async function getPastTransactionsForAI(): Promise<{ description: string; category: string; }[]> {
     const user = await getCurrentUser();
