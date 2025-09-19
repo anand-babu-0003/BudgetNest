@@ -24,6 +24,7 @@ import {
   Target,
   Sparkles,
   LogOut,
+  ScanEye,
 } from 'lucide-react';
 
 const navItems = [
@@ -32,6 +33,7 @@ const navItems = [
   { href: '/budgets', label: 'Budgets', icon: PiggyBank },
   { href: '/goals', label: 'Goals', icon: Target },
   { href: '/insights', label: 'AI Insights', icon: Sparkles },
+  { href: '/expense-reader', label: 'AI Expense Reader', icon: ScanEye },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
