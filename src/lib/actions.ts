@@ -8,7 +8,7 @@ import { getGoals, getPastTransactionsForAI, getTransactions } from './firestore
 import { db } from './firebase';
 import { auth } from 'firebase-admin';
 import { revalidatePath } from 'next/cache';
-import type { Account } from './types';
+import type { Account, Budget } from './types';
 
 export async function suggestCategory(transactionDescription: string) {
   try {
@@ -74,6 +74,7 @@ export async function addTransaction(transaction: {
         });
         revalidatePath('/(app)/transactions');
         revalidatePath('/(app)/dashboard');
+        revalidatePath('/(app)/budgets');
         return { success: true };
     } catch (error) {
         console.error('Error adding transaction:', error);
@@ -93,5 +94,22 @@ export async function addAccount(account: Omit<Account, 'id'>) {
     } catch (error) {
         console.error('Error adding account:', error);
         return { success: false, error: 'Failed to add account.' };
+    }
+}
+
+export async function addBudget(budget: Omit<Budget, 'id' | 'spent'>) {
+    try {
+        const user = await getCurrentUser();
+        await addDoc(collection(db, `users/${user.uid}/budgets`), {
+            ...budget,
+            spent: 0, // Initialize spent to 0
+            createdAt: serverTimestamp(),
+        });
+        revalidatePath('/(app)/budgets');
+        revalidatePath('/(app)/dashboard');
+        return { success: true };
+    } catch (error) {
+        console.error('Error adding budget:', error);
+        return { success: false, error: 'Failed to add budget.' };
     }
 }

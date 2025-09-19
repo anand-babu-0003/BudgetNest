@@ -1,5 +1,5 @@
 
-import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, query, where, orderBy, limit, writeBatch, documentId } from 'firebase/firestore';
 import { db } from './firebase';
 import { auth } from 'firebase-admin';
 import { Transaction, Budget, Goal, Account } from './types';
@@ -43,19 +43,49 @@ export async function getAccounts(): Promise<Account[]> {
 
 export async function getBudgets(): Promise<Budget[]> {
     const user = await getCurrentUser();
-    const q = query(
-        collection(db, `users/${user.uid}/budgets`)
+    const budgetsQuery = query(collection(db, `users/${user.uid}/budgets`));
+    const budgetsSnapshot = await getDocs(budgetsQuery);
+    const budgets = budgetsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Budget));
+
+    if (budgets.length === 0) {
+        return [];
+    }
+
+    const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+
+    const transactionsQuery = query(
+        collection(db, `users/${user.uid}/transactions`),
+        where('type', '==', 'expense'),
+        where('date', '>=', startOfMonth)
     );
-    const querySnapshot = await getDocs(q);
+    const transactionsSnapshot = await getDocs(transactionsQuery);
+    const recentExpenses = transactionsSnapshot.docs.map(doc => doc.data() as Transaction);
+
+    const spendingByCategory = new Map<string, number>();
+    for (const expense of recentExpenses) {
+        spendingByCategory.set(expense.category, (spendingByCategory.get(expense.category) || 0) + expense.amount);
+    }
     
-    return querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-            id: doc.id,
-            ...data,
-        } as Budget;
+    let needsUpdate = false;
+    const batch = writeBatch(db);
+
+    const updatedBudgets = budgets.map(budget => {
+        const spent = spendingByCategory.get(budget.category) || 0;
+        if (budget.spent !== spent) {
+            const budgetRef = collection(db, `users/${user.uid}/budgets`).doc(budget.id);
+            batch.update(budgetRef, { spent });
+            needsUpdate = true;
+        }
+        return { ...budget, spent };
     });
+    
+    if (needsUpdate) {
+        await batch.commit();
+    }
+
+    return updatedBudgets;
 }
+
 
 export async function getGoals(): Promise<Goal[]> {
     const user = await getCurrentUser();

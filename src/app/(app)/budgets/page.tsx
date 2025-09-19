@@ -1,8 +1,7 @@
 import { getBudgets } from '@/lib/firestore-data';
 import { BudgetCard } from '@/components/budgets/budget-card';
-import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AddBudgetSheet } from '@/components/budgets/add-budget-sheet';
 
 export default async function BudgetsPage() {
   const budgets = await getBudgets();
@@ -14,10 +13,7 @@ export default async function BudgetsPage() {
           <h1 className="text-3xl font-bold tracking-tight">Budgets</h1>
           <p className="text-muted-foreground">Manage your monthly spending limits.</p>
         </div>
-        <Button disabled>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            New Budget
-        </Button>
+        <AddBudgetSheet />
       </div>
 
       {budgets.length > 0 ? (
@@ -32,7 +28,12 @@ export default async function BudgetsPage() {
             <CardTitle>No Budgets Found</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">You haven't created any budgets yet. Click the "New Budget" button to get started.</p>
+            <div className="text-center py-10">
+              <p className="text-muted-foreground mb-4">
+                You haven't created any budgets yet.
+              </p>
+              <AddBudgetSheet />
+            </div>
           </CardContent>
         </Card>
       )}
