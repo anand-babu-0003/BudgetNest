@@ -156,13 +156,13 @@ export default function LoginPage() {
                     <div className="space-y-2">
                         <Label htmlFor="phone">Phone Number</Label>
                         <div className="flex gap-2">
-                           <Select value={countryCode} onValueChange={setCountryCode}>
+                           <Select value={`${countries.find(c => c.dial_code === countryCode)?.name}-${countryCode}`} onValueChange={(value) => setCountryCode(value.split('-')[1])}>
                              <SelectTrigger className="w-[100px]">
                                 <SelectValue placeholder="Code" />
                              </SelectTrigger>
                              <SelectContent>
                                 {countries.map((country) => (
-                                    <SelectItem key={`${country.name}-${country.dial_code}`} value={country.dial_code}>{country.dial_code}</SelectItem>
+                                    <SelectItem key={`${country.name}-${country.dial_code}`} value={`${country.name}-${country.dial_code}`}>{country.dial_code}</SelectItem>
                                 ))}
                              </SelectContent>
                            </Select>
